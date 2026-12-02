@@ -151,7 +151,7 @@ For EWM z/OS projects (Enterprise Extensions), the migration carries over:
 * the data set definition of every zFolder;
 * file-level build variable overrides and code pages.
 
-The `ewm2zbuilder` Python tool in link:ewm2zbuilder[] turns them, plus an export of the project area's system definitions, into a DBB zBuilder configuration:
+The `ewm2zbuilder` Python tool (a separate private repository; `tools/migrate-zos` runs it from `EWM2ZBUILDER_HOME`) turns them, plus an export of the project area's system definitions, into a DBB zBuilder configuration:
 
 * a shared build configuration (`Languages.yaml`, one language task per compiler; CICS, Db2 and link-edit variants merged into one task);
 * a `dbb-app.yaml` in the application repository, with the `zOSsrc` folders renamed to `src`.
@@ -183,7 +183,6 @@ EWM's Git integration links work items to Git commits when they are pushed to a 
 == Development
 
 * Java code: `rtc2git.cli.extension/src`. Tests: `src_test` (JUnit 4, run by `./mvnw verify`).
-* Python code: `ewm2zbuilder/`. Tests: `cd ewm2zbuilder && uv run --group dev pytest`.
 * *Eclipse:*
 ** Import the repository as a Maven project and set `ewm-7.2.target` as the target platform (it reads `SCMTOOLS_HOME`).
 ** `rtc2git.cli.extension/launch/rtc2git.launch` starts `scm help migrate-to-git` with all plug-ins of the target platform.

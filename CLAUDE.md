@@ -36,42 +36,11 @@ export SCMTOOLS_HOME=<dest>/scmtools                  # folder containing eclips
 - Eclipse workflow: import as a Maven project with `ewm-7.2.target` as the active target platform, and run `launch/rtc2git.launch`. It launches all plug-ins of the target platform (`default=true`), so it needs no plug-in list.
 - Formatting: Eclipse formatter profile `eclipse-rtccli-format-settings.xml` (tabs for indentation).
 
-### ewm2zbuilder (Python)
+### ewm2zbuilder (separate repository)
 
-`ewm2zbuilder/` converts an EWM system definition export (XML from the Build System Toolkit's Ant `ld:` tasks) into DBB zBuilder YAML. It is a separate Python 3.11+ project managed with `uv`:
+The z/OS flow's second and third steps run `ewm2zbuilder`, a Python tool that converts an EWM system definition export into DBB zBuilder YAML (`Languages.yaml`, one language task per compiler, `language-map.yaml`), builds `dbb-app.yaml` (`ewm2zbuilder app`) and writes the application repository in the target layout (`ewm2zbuilder layout`). It is not part of this repository: it lives in the private repository `Strongback-Consulting/ewm2zbuilder` (branch `rtc2gitcli-version` has the `app` and `layout` commands). `tools/migrate-zos` runs it from `EWM2ZBUILDER_HOME`. Never add its code back here.
 
-```bash
-cd ewm2zbuilder
-uv run --group dev pytest -q                                   # all tests
-uv run --group dev pytest -q tests/test_convert.py::test_emit_step_shape
-uv run ewm2zbuilder <export.xml> -o out --schema <schema.json> [--fold-map folds.yaml] [--sources-map map.yaml] [--no-variants] [--no-consolidate]
-uv run ewm2zbuilder app <repo>/.ewm/zos-metadata.json --language-map out/language-map.yaml -o <repo>/dbb-app.yaml --schema <schema.json>
-uv run ewm2zbuilder layout <mirror> <target> [--language-map out/language-map.yaml]
-```
-
-- **Shared configuration.** The conversion writes `Languages.yaml` plus one language-task YAML per language definition, except for folded tasks: several language definitions in one task, keyed on flag variables.
-  - **What gets folded.** `variants.py` detects families of CICS/DB2/link-edit variants of one compiler: same language code, same name without CICS/DB2/SQL/link/batch words, same compiler, one definition per feature combination. Definitions with identical translators are aliases of one member; differing ties and empty names are not folded. A `--fold-map` (`fold-map.example.yaml`) adds folds and wins for every definition it names; the rest of a detected family is still folded under its plainest member's name.
-  - **How a fold is built** (`emit._Converter.fold`, `consolidate.py`, both ported from the `estimation` project on 2026-10-08):
-    - steps are guarded by minimal conditions over the flags (`eval`) and the EWM properties of step conditions (`exists`/`notExists`, e.g. an alternate-compiler switch);
-    - same-role steps (same program or REXX member; `role_buckets` keeps a precompile and a compile of one program apart) become one step, with `select` variables for differing `parm`/`command` and DD conditions merged per DD block. A step joins a merged step only if every variant keeps its own step order; where variants run two steps in opposite orders, the later one stays apart;
-    - `verify` then expands the merged and the unmerged task for every flag/property combination; any difference falls back to the unmerged steps with a `consolidate` note;
-    - `unify_temp_space` (fold map only, opt-in) deliberately gives temp work DDs the largest space of any variant.
-  - Flags are declared in the task with their defaults (`IS_CICS`/`IS_SQL` false, `doLinkEdit` true); `dbb-app.yaml` sets the other value per file. A condition may name combinations no EWM variant has: the merge only treats combinations as "don't care" where the merged step cannot run.
-  - Other mappings in `emit.py`: a kept temp data set is handed to later steps as `&&NAME`; every published DD of a step gets its own log file; a translator's program library goes first into its TASKLIB unless the concatenation already holds that data set (DSNs compared, not definition names).
-  - `conversion-report.txt` lists every folded task (detected or from the fold map, with aliases) and every near miss.
-  - Tests: `tests/test_consolidate.py` (engine, synthetic) and the generic real-export tests in `tests/test_convert.py`: every folded task equals its unmerged form, every member runs what its own definition runs.
-- **`language-map.yaml`** (not a zBuilder file) maps every language definition to its task, variant variables and task variables. It is the contract with `app`.
-- **`app`** (`app.py`) builds `dbb-app.yaml` from the metadata `migrate-to-git` commits into the repository.
-  - `sources` use folder globs where a zFolder's members all belong to one task, and member paths otherwise (a per-file override).
-  - Variant variables and EWM file-level build variables become `forFiles` variables.
-  - Paths use the target layout (`zOSsrc` → `src`, `--rename`).
-- **`layout`** (`layout.py`) builds the deliverable repository from the migration mirror.
-  - The mirror (the `scm` sandbox) keeps the EWM layout: resume, the dirty-sandbox check and the byte-for-byte check against `scm load` depend on it. Never rename paths inside `GitMigrator`.
-  - `layout` rewrites every commit with the folder renames, including the paths inside `.gitattributes`, `.gitignore` and `.ewm/zos-metadata.json`. It keeps authors, dates, messages and annotated tags, and can add `dbb-app.yaml` in a last commit.
-  - The rewrite is deterministic: without renames it reproduces the mirror's commit IDs exactly.
-  - Every branch of the mirror is copied. The current branch is renamed to `--branch`, and shared history is rewritten once. `dbb-app.yaml` is built from each branch tip's metadata.
-
-Neither the IBM zBuilder schema nor any client export is committed. Tests find them through `EWM2ZBUILDER_SCHEMA` and `EWM2ZBUILDER_EXPORT`, or in the git-ignored `ewm2zbuilder/schema/` and `ewm2zbuilder/local/` folders, and skip when they are absent. A client fold map belongs in `ewm2zbuilder/local/` as well. This repo is public: never commit client system definitions, data set names, or generated output.
+This repo is public: never commit client system definitions, data set names, or generated output.
 
 End-to-end testing against a live EWM server is described in `docs/e2e-testing.md`.
 

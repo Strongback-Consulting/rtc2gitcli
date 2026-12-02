@@ -23,6 +23,8 @@
 #
 # Environment: SCM (default: scm on the PATH) must be an SCM Tools with Enterprise Extensions and the
 # migrate-to-git plugin (tools/assemble-ee-scmtools.sh, tools/install-scmtools-plugin.sh); uv runs ewm2zbuilder.
+# EWM2ZBUILDER_HOME must name a checkout of ewm2zbuilder, a separate private repository
+# (github.com/Strongback-Consulting/ewm2zbuilder, branch rtc2gitcli-version: the one with the app and layout commands).
 #
 # Steps:
 #   1. scm migrate-to-git --stream, once per stream: mirror of the stream's history, with
@@ -33,6 +35,9 @@
 set -eu
 
 HERE=$(cd "$(dirname "$0")/.." && pwd)
+EWM2ZBUILDER_HOME=${EWM2ZBUILDER_HOME:-}
+[ -n "$EWM2ZBUILDER_HOME" ] && [ -f "$EWM2ZBUILDER_HOME/pyproject.toml" ] \
+  || { echo "set EWM2ZBUILDER_HOME to a checkout of the ewm2zbuilder repository (see $0 header)" >&2; exit 2; }
 SCM=${SCM:-scm}
 REPO= STREAMS= PRIMARY= EXPORT= WORK= TARGET= SCHEMA= FOLDS= SOURCE_WS= TARGET_WS=
 PROPERTIES="$HERE/migration.properties"
@@ -107,11 +112,11 @@ IFS=$OLD_IFS
 
 echo "== 2/3 shared zBuilder configuration from $EXPORT into $WORK/zbuilder"
 # shellcheck disable=SC2086
-(cd "$HERE/ewm2zbuilder" && uv run ewm2zbuilder "$EXPORT" -o "$WORK/zbuilder" $SCHEMA_ARG $FOLD_ARG)
+(cd "$EWM2ZBUILDER_HOME" && uv run ewm2zbuilder "$EXPORT" -o "$WORK/zbuilder" $SCHEMA_ARG $FOLD_ARG)
 
 echo "== 3/3 target repository $TARGET (every branch)"
 # shellcheck disable=SC2086
-(cd "$HERE/ewm2zbuilder" && uv run ewm2zbuilder layout "$WORK/mirror" "$TARGET" \
+(cd "$EWM2ZBUILDER_HOME" && uv run ewm2zbuilder layout "$WORK/mirror" "$TARGET" \
   --branch "$PRIMARY" --language-map "$WORK/zbuilder/language-map.yaml" $SCHEMA_ARG)
 
 echo "Done. Review $WORK/zbuilder/conversion-report.txt; the shared configuration in $WORK/zbuilder"
