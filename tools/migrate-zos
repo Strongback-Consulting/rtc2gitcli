@@ -24,7 +24,7 @@
 # Environment: SCM (default: scm on the PATH) must be an SCM Tools with Enterprise Extensions and the
 # migrate-to-git plugin (tools/assemble-ee-scmtools.sh, tools/install-scmtools-plugin.sh); uv runs ewm2zbuilder.
 # EWM2ZBUILDER_HOME must name a checkout of ewm2zbuilder, a separate private repository
-# (github.com/Strongback-Consulting/ewm2zbuilder, branch rtc2gitcli-version: the one with the app and layout commands).
+# (github.com/Strongback-Consulting/ewm2zbuilder).
 #
 # Steps:
 #   1. scm migrate-to-git --stream, once per stream: mirror of the stream's history, with
@@ -112,7 +112,7 @@ IFS=$OLD_IFS
 
 echo "== 2/3 shared zBuilder configuration from $EXPORT into $WORK/zbuilder"
 # shellcheck disable=SC2086
-(cd "$EWM2ZBUILDER_HOME" && uv run ewm2zbuilder "$EXPORT" -o "$WORK/zbuilder" $SCHEMA_ARG $FOLD_ARG)
+(cd "$EWM2ZBUILDER_HOME" && uv run ewm2zbuilder "$EXPORT" -o "$WORK/zbuilder" --detect-variants $SCHEMA_ARG $FOLD_ARG)
 
 echo "== 3/3 target repository $TARGET (every branch)"
 # shellcheck disable=SC2086

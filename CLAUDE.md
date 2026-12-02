@@ -38,7 +38,7 @@ export SCMTOOLS_HOME=<dest>/scmtools                  # folder containing eclips
 
 ### ewm2zbuilder (separate repository)
 
-The z/OS flow's second and third steps run `ewm2zbuilder`, a Python tool that converts an EWM system definition export into DBB zBuilder YAML (`Languages.yaml`, one language task per compiler, `language-map.yaml`), builds `dbb-app.yaml` (`ewm2zbuilder app`) and writes the application repository in the target layout (`ewm2zbuilder layout`). It is not part of this repository: it lives in the private repository `Strongback-Consulting/ewm2zbuilder` (branch `rtc2gitcli-version` has the `app` and `layout` commands). `tools/migrate-zos` runs it from `EWM2ZBUILDER_HOME`. Never add its code back here.
+The z/OS flow's second and third steps run `ewm2zbuilder`, a Python tool that converts an EWM system definition export into DBB zBuilder YAML (`Languages.yaml`, one language task per compiler, `language-map.yaml`), builds `dbb-app.yaml` (`ewm2zbuilder app`) and writes the application repository in the target layout (`ewm2zbuilder layout`). It is not part of this repository: it lives in the private repository `Strongback-Consulting/ewm2zbuilder`. `tools/migrate-zos` runs it from `EWM2ZBUILDER_HOME`. Never add its code back here.
 
 This repo is public: never commit client system definitions, data set names, or generated output.
 
