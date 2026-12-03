@@ -55,6 +55,7 @@ toc::[]
 ** z/OS migrations need the SCM Tools *with Enterprise Extensions*. `tools/assemble-ee-scmtools.sh` builds them from the EWM Build System Toolkit repository.
 * A user who can read the streams and create repository workspaces.
 * For the z/OS tooling: the git command line, Python 3.11+ with https://docs.astral.sh/uv/[uv], and Apache Ant (only to export the system definitions).
+* *Windows:* every script in `tools/` has a PowerShell version (`tools\*.ps1`, Windows PowerShell 5.1 or PowerShell 7). See link:docs/windows.md[].
 
 == Build and install
 

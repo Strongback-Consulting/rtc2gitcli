@@ -46,6 +46,13 @@ End-to-end testing against a live EWM server is described in `docs/e2e-testing.m
 
 After migrating, `tools/register-git-repo` registers the repository with EWM through IBM's Git Server Toolkit (Node.js, `prompt:true`, so no password on the command line). `tools/push-history` pushes in steps of a few commits so webhooks list every commit. Work item links need `#<number>` in commit messages (`rtc.workitem.number.format=#%s`). See `docs/ewm-git-integration.md`. The z/OS flow (`tools/migrate-zos`: mirror → shared zBuilder configuration → application repository) is described in `docs/zos-migration.md`.
 
+Every script in `tools/` has a PowerShell twin (`<name>.ps1`, for customers' Windows VMs; `docs/windows.md`). Change both together.
+- The twins share `tools/lib/common.ps1`. Its `Invoke-Native` stops on non-zero exit codes; `-Capture` returns lines, so wrap calls in `@()`.
+- They must run on Windows PowerShell 5.1 and stay pure ASCII: 5.1 reads a script without a BOM in the system code page.
+- Write files with `Write-TextFile` (UTF-8 without BOM), never `Set-Content -Encoding UTF8`.
+- PowerShell resolves commands case-insensitively, so never name a function after a native command (`Git` shadows `git`).
+- Lint with PSScriptAnalyzer's `PSUseCompatibleSyntax`/`Commands`/`Types` rules for 5.1.
+
 ## Architecture
 
 Flow of one `scm migrate-to-git` run:
