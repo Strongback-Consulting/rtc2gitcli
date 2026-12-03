@@ -20,6 +20,7 @@ Repeat `-s "<stream>[=<branch>]"` to migrate several streams as branches of one 
 The system definition export comes from the Build System Toolkit:
 - **Command:** `tools/export-sysdefs -t <toolkit jars> -r <repository URI> -u <user> -p "<project area>" -o export.xml`.
 - **Password:** the script asks for it and passes it to Ant through a private, temporary properties file.
+- **Ant only:** `ant -f tools/export-sysdefs.xml -Dtoolkit=<toolkit jars> -DrepositoryAddress=<repository URI> -DuserId=<user> -DprojectArea="<project area>" -DexportFile=export.xml` does the same without the script. It asks for the password without echoing it; without a terminal, pass it in a private properties file with `-propertyfile`.
 - **Project area:** `migrate-inventory` shows the project area that owns each definition.
 
 The shared configuration (step 2) goes to a separate build configuration repository, next to a hand-maintained `dbb-build.yaml`. The application repository (step 3) is the one developers clone.

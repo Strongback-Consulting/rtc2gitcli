@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Exports the z/OS system definitions (data set definitions, translators, language definitions) of an
+  EWM project area to XML with the Build System Toolkit's Ant tasks. The export is the input of ewm2zbuilder.
+  tools/export-sysdefs and tools/export-sysdefs.ps1 do the same and ask for the password themselves.
+
+  Usage:
+    ant -f tools/export-sysdefs.xml -Dtoolkit=<toolkit dir> \
+        -DrepositoryAddress=https://host:9443/ccm -DuserId=<user> -DprojectArea="<project area>" \
+        [-DexportFile=sysdefs.xml]
+
+  Properties (on the command line, or in a file passed with -propertyfile):
+    toolkit            folder with the Build System Toolkit jars: unzip both native/...buildtoolkit.<platform>_*.zip
+                       and native/...buildtoolkit.common.ext_*.zip of the toolkit's Installation Manager
+                       repository into it. Alternatively leave it out and run Ant with -lib <toolkit dir>.
+    repositoryAddress  repository URI, for example https://host:9443/ccm
+    userId             user ID
+    password           asked for (not echoed) when not set; the prompt needs a terminal. Do not pass it with -D:
+                       the command line is visible to other users of the machine. Without a terminal (input piped,
+                       a scheduled job), put it in a private properties file and pass that with -propertyfile.
+    projectArea        project area that owns the system definitions
+    exportFile         export file to write (default sysdefs.xml); a relative path is relative to the current
+                       folder
+
+  Needs Apache Ant 1.10+ and Java 17+. Do not use -noinput unless the password is in a properties file.
+  The property names are the ones the export itself uses in its ld:init element.
+-->
+<project name="export-sysdefs" default="export"
+         xmlns:ld="antlib:com.ibm.team.enterprise.zos.systemdefinition.toolkit">
+
+  <description>Export the z/OS system definitions of an EWM project area (Build System Toolkit)</description>
+
+  <property name="exportFile" value="sysdefs.xml"/>
+  <!-- a relative exportFile is resolved against the current folder, not the folder of this build file -->
+  <condition property="exportFile.absolute">
+    <matches pattern="^([/\\]|[A-Za-z]:[/\\])" string="${exportFile}"/>
+  </condition>
+  <condition property="exportFile.path" value="${exportFile}" else="${user.dir}/${exportFile}">
+    <isset property="exportFile.absolute"/>
+  </condition>
+
+  <target name="-check">
+    <fail message="Set repositoryAddress, for example -DrepositoryAddress=https://host:9443/ccm"
+          unless="repositoryAddress"/>
+    <fail message="Set userId (-DuserId=...)" unless="userId"/>
+    <fail message="Set projectArea (-DprojectArea=&quot;...&quot;)" unless="projectArea"/>
+  </target>
+
+  <!-- with -Dtoolkit, load the tasks from that folder; without it, they must come from ant -lib -->
+  <target name="-taskdefs" if="toolkit">
+    <available file="${toolkit}" type="dir" property="toolkit.present"/>
+    <fail message="toolkit folder ${toolkit} does not exist" unless="toolkit.present"/>
+    <path id="toolkit.classpath">
+      <fileset dir="${toolkit}" includes="*.jar"/>
+    </path>
+    <pathconvert property="toolkit.zos.jar" setonempty="false">
+      <fileset dir="${toolkit}" includes="com.ibm.team.enterprise.zos.systemdefinition.toolkit_*.jar"/>
+    </pathconvert>
+    <fail message="no Build System Toolkit jars in ${toolkit}" unless="toolkit.zos.jar"/>
+    <pathconvert property="toolkit.ext.jar" setonempty="false">
+      <fileset dir="${toolkit}" includes="com.ibm.team.build.extensions.toolkit_*.jar"/>
+    </pathconvert>
+    <fail message="${toolkit} lacks the toolkit's common.ext jars (unzip native/...buildtoolkit.common.ext_*.zip into it)"
+          unless="toolkit.ext.jar"/>
+    <taskdef uri="antlib:com.ibm.team.enterprise.zos.systemdefinition.toolkit"
+             resource="com/ibm/team/enterprise/zos/systemdefinition/toolkit/antlib.xml"
+             classpathref="toolkit.classpath"/>
+  </target>
+
+  <target name="-password" unless="password">
+    <input message="Password for ${userId} at ${repositoryAddress}:" addproperty="password">
+      <handler type="secure"/>
+    </input>
+  </target>
+
+  <target name="export" depends="-check,-taskdefs,-password"
+          description="Export the system definitions of projectArea to exportFile">
+    <dirname property="exportFile.dir" file="${exportFile.path}"/>
+    <mkdir dir="${exportFile.dir}"/>
+    <ld:init repositoryAddress="${repositoryAddress}" userId="${userId}" password="${password}"
+             projectArea="${projectArea}"/>
+    <ld:export file="${exportFile.path}"/>
+    <ld:term/>
+    <echo message="Exported the system definitions of [${projectArea}] to ${exportFile.path}"/>
+  </target>
+
+</project>
