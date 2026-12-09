@@ -27,12 +27,14 @@ import java.util.regex.Pattern;
 
 import org.eclipse.jgit.api.AddCommand;
 import org.eclipse.jgit.api.CheckoutCommand;
+import org.eclipse.jgit.api.GarbageCollectCommand;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.ResetCommand.ResetType;
 import org.eclipse.jgit.api.RmCommand;
 import org.eclipse.jgit.api.Status;
 import org.eclipse.jgit.api.errors.EmptyCommitException;
 import org.eclipse.jgit.api.errors.GitAPIException;
+import org.eclipse.jgit.api.errors.JGitInternalException;
 import org.eclipse.jgit.ignore.FastIgnoreRule;
 import org.eclipse.jgit.dircache.DirCache;
 import org.eclipse.jgit.dircache.DirCacheEditor;
@@ -319,7 +321,9 @@ public final class GitMigrator implements Migrator {
 				add.call();
 			}
 			if (!toRemove.isEmpty()) {
-				RmCommand rm = git.rm();
+				// index only: the paths are missing already, and after a case-only rename on a case-insensitive file
+				// system deleting the old path would delete the renamed file
+				RmCommand rm = git.rm().setCached(true);
 				for (String filepattern : toRemove) {
 					rm.addFilepattern(filepattern);
 				}
@@ -712,27 +716,51 @@ public final class GitMigrator implements Migrator {
 		}
 	}
 
+	/**
+	 * Packs the repository. Nothing is done when everything is packed already: gc would write a pack identical to the
+	 * existing one, and replacing that read-only file fails on Windows. gc is housekeeping, so a failure is reported
+	 * but does not stop the migration.
+	 */
 	private void runGitGc() {
 		try {
-			git.gc().call();
-		} catch (GitAPIException e) {
-			e.printStackTrace();
+			GarbageCollectCommand gc = git.gc();
+			Properties statistics = gc.getStatistics();
+			if (count(statistics, "numberOfLooseObjects") == 0 && count(statistics, "numberOfPackFiles") <= 1) {
+				return;
+			}
+			gc.call();
+		} catch (GitAPIException | JGitInternalException e) {
+			// e.g. Windows refuses to replace a pack file JGit has open; the migration is not affected
+			Throwable cause = e;
+			while (cause.getCause() != null) {
+				cause = cause.getCause();
+			}
+			System.err.println("WARNING: git gc did not complete, the repository is not repacked (harmless; run"
+					+ " 'git gc' after the migration): " + cause);
 		}
+	}
+
+	private static long count(Properties statistics, String name) {
+		Object value = statistics.get(name);
+		return value instanceof Number ? ((Number) value).longValue() : -1;
 	}
 
 	@Override
 	public void commitChanges(ChangeSet changeset) {
 		String message = getCommitMessage(getWorkItemNumbers(changeset.getWorkItems()), getCommentText(changeset),
 				getWorkItemTexts(changeset.getWorkItems()));
-		String uuid = changeset.getUuid();
-		if (changeSetTrailer && uuid != null) {
-			message = message + "\n\n" + CHANGE_SET_TRAILER + ": " + uuid;
+		// several change sets that had to be accepted together get one trailer each, in delivery order
+		List<String> uuids = changeset.getUuids();
+		if (changeSetTrailer && !uuids.isEmpty()) {
+			StringBuilder trailers = new StringBuilder(message).append('\n');
+			for (String uuid : uuids) {
+				trailers.append('\n').append(CHANGE_SET_TRAILER).append(": ").append(uuid);
+			}
+			message = trailers.toString();
 		}
 		gitCommit(identities.resolve(changeset), identities.resolveCommitter(changeset), message,
-				commitEmptyChangeSets && uuid != null);
-		if (uuid != null) {
-			migratedChangeSets.add(uuid);
-		}
+				commitEmptyChangeSets && !uuids.isEmpty());
+		migratedChangeSets.addAll(uuids);
 	}
 
 	@Override

@@ -63,6 +63,17 @@ public interface ChangeSet {
 	}
 
 	/**
+	 * Returns the UUIDs of all EWM change sets this commit stands for: usually just {@link #getUuid()}, several when
+	 * change sets had to be accepted together (see {@link ChangeSetGroup}).
+	 *
+	 * @return the change set UUIDs in delivery order; empty if unknown
+	 */
+	default List<String> getUuids() {
+		String uuid = getUuid();
+		return uuid == null ? java.util.Collections.<String> emptyList() : java.util.Collections.singletonList(uuid);
+	}
+
+	/**
 	 * Returns the user ID of the change set creator, if known.
 	 *
 	 * @return the creator user ID or <code>null</code>

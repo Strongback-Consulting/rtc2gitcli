@@ -70,6 +70,24 @@ tools/install-scmtools-plugin.sh <scmtools>  # register the bundle in that SCM T
 
 EWM 7.x starts its bundles through `simpleconfigurator`, so the plugin must be registered in `bundles.info`; the `dropins/` folder is ignored. The install script does this. That also fixes the old "unknown subcommand" problem of RTC 6 and later.
 
+=== Windows
+
+PowerShell versions of the two setup scripts live next to the shell scripts. `tools/assemble-ee-scmtools.ps1` extracts the SCM Tools zip for Windows and adds the Enterprise Extensions bundles from an Eclipse install of the same EWM release that has them, such as IBM Developer for z/OS (IDz). `-Vm` makes `scm` run on that install's Java instead of the bundled one. The build needs a JDK 17 or later in `JAVA_HOME`; the JDK that ships with IDz works.
+
+[source,powershell]
+----
+tools\assemble-ee-scmtools.ps1 -ScmToolsZip <EWM-scmTools-Win64-7.2.0.zip> -EeBundles "<IDz>\plugins" -Dest <dir> [-Vm "<IDz>\jdk\bin"]
+$env:JAVA_HOME = "<IDz>\jdk"
+$env:SCMTOOLS_HOME = "<dir>\jazz\scmtools"
+.\mvnw.cmd verify
+tools\install-scmtools-plugin.ps1 $env:SCMTOOLS_HOME
+& "$env:SCMTOOLS_HOME\eclipse\scm.exe" help migrate-to-git
+----
+
+If PowerShell refuses to run the scripts ("running scripts is disabled on this system"), run them with `powershell -ExecutionPolicy Bypass -File tools\<script>.ps1 ...`, or allow local scripts once with `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+The other scripts in `tools/` are POSIX shell scripts. Run them from Git Bash, with `scm.exe` on the `PATH` or `SCM` set.
+
 == Migrate a stream
 
 Log in once and let `scm` keep the credentials. No password appears on later command lines:
@@ -128,6 +146,10 @@ Run the same command again to continue a migration or to bring the repository up
 * Change sets that already have a commit are recognized by their `EWM-ChangeSet` trailers.
 * A run that stopped between accepting a change set and committing it is detected; that change set is discarded and migrated again (`resume.discard.pending`).
 * A sandbox with uncommitted changes is refused.
+
+=== Conflicts from parallel work
+
+A run that stops with `Workspace has conflicts` (status 11) hit a change set that was made on another stream in parallel to change sets already migrated; a later "Merges" change set joined both lines, and the stream received them together. Set `rtc.accept.merge.conflicts=true` and run again: the conflicting change set is then accepted together with the following change sets of its component, the shortest run that accepts cleanly (at most `rtc.accept.merge.conflicts.limit`, default 500), and they become one commit with an `EWM-ChangeSet` trailer for each.
 
 Every run writes a JSON report (`.git/rtc2git/report-<time>.json`) listing the migrated change sets, tags, warnings and, for a branch, its branch point.
 

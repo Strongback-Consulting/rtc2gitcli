@@ -9,6 +9,7 @@ import java.util.regex.Pattern;
 
 import to.rtc.cli.migrate.MigrateTo;
 import to.rtc.cli.migrate.Migrator;
+import to.rtc.cli.migrate.RtcMigrator;
 
 import com.ibm.team.filesystem.client.FileSystemException;
 import com.ibm.team.rtc.cli.infrastructure.internal.parser.ICommandLine;
@@ -69,6 +70,20 @@ public class MigrateToGit extends MigrateTo {
 	@Override
 	protected boolean isAcceptMissingChangeSets() {
 		return Boolean.parseBoolean(migrationProperties.getProperty("rtc.accept.missing.changesets", "false"));
+	}
+
+	@Override
+	protected int getConflictGroupLimit() {
+		if (!Boolean.parseBoolean(migrationProperties.getProperty("rtc.accept.merge.conflicts", "false"))) {
+			return 0;
+		}
+		String limit = migrationProperties.getProperty("rtc.accept.merge.conflicts.limit",
+				String.valueOf(RtcMigrator.DEFAULT_CONFLICT_GROUP_LIMIT));
+		try {
+			return Math.max(2, Integer.parseInt(limit.trim()));
+		} catch (NumberFormatException e) {
+			throw new IllegalArgumentException("rtc.accept.merge.conflicts.limit must be a number: " + limit);
+		}
 	}
 
 	private Properties readProperties(ICommandLine subargs) {

@@ -29,6 +29,7 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import to.rtc.cli.migrate.ChangeSet;
+import to.rtc.cli.migrate.ChangeSetGroup;
 import to.rtc.cli.migrate.ResumeState;
 import to.rtc.cli.migrate.SnapshotTag;
 import to.rtc.cli.migrate.Tag;
@@ -155,6 +156,26 @@ public class GitMigratorHistoryTest {
 		assertTrue(state.isResume());
 		assertEquals(start, state.getBase());
 		assertEquals(Collections.singleton("cs-1"), state.getMigrated());
+	}
+
+	@Test
+	public void testChangeSetGroupIsOneCommitWithATrailerPerChangeSet() throws Exception {
+		migrator.init(basedir);
+		write("a.txt", "parallel work, merged");
+
+		migrator.commitChanges(new ChangeSetGroup(Arrays.asList(changeSet("cs-1", "edit 00570"),
+				changeSet("cs-2", "edit 00570"), changeSet("merge", "Merges"))));
+
+		RevCommit head = head();
+		assertEquals(Arrays.asList("cs-1", "cs-2", "merge"), head.getFooterLines(GitMigrator.CHANGE_SET_TRAILER));
+		assertTrue(head.getFullMessage(), head.getFullMessage().startsWith("edit 00570\nMerges"));
+		migrator.close();
+
+		migrator = new GitMigrator(props);
+		migrator.init(basedir);
+		assertTrue(migrator.isMigrated("cs-1"));
+		assertTrue(migrator.isMigrated("cs-2"));
+		assertTrue(migrator.isMigrated("merge"));
 	}
 
 	@Test

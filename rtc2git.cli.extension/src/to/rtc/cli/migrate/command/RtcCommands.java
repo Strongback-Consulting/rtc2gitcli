@@ -1,5 +1,8 @@
 package to.rtc.cli.migrate.command;
 
+import java.util.Collections;
+import java.util.List;
+
 import com.ibm.team.rtc.cli.infrastructure.internal.core.CLIClientException;
 
 /**
@@ -14,7 +17,14 @@ public interface RtcCommands {
 	 */
 	String getWorkspace();
 
-	int accept(String changeSetUuid, boolean acceptMissingChangeSets) throws CLIClientException;
+	default int accept(String changeSetUuid, boolean acceptMissingChangeSets) throws CLIClientException {
+		return accept(Collections.singletonList(changeSetUuid), acceptMissingChangeSets);
+	}
+
+	/**
+	 * Accepts the change sets with one <code>scm accept</code>, the way a delivery of all of them would.
+	 */
+	int accept(List<String> changeSetUuids, boolean acceptMissingChangeSets) throws CLIClientException;
 
 	/**
 	 * @param component
@@ -25,5 +35,12 @@ public interface RtcCommands {
 	/**
 	 * Removes the change set from the target workspace and restores the sandbox files.
 	 */
-	int discard(String changeSetUuid) throws CLIClientException;
+	default int discard(String changeSetUuid) throws CLIClientException {
+		return discard(Collections.singletonList(changeSetUuid));
+	}
+
+	/**
+	 * Removes the change sets from the target workspace with one <code>scm discard</code>.
+	 */
+	int discard(List<String> changeSetUuids) throws CLIClientException;
 }

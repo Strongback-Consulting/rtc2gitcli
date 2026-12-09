@@ -1,5 +1,7 @@
 package to.rtc.cli.migrate.command;
 
+import java.util.List;
+
 import com.ibm.team.filesystem.cli.core.subcommands.IScmClientConfiguration;
 import com.ibm.team.filesystem.rcp.core.internal.changelog.IChangeLogOutput;
 import com.ibm.team.rtc.cli.infrastructure.internal.core.CLIClientException;
@@ -30,14 +32,14 @@ public class CliRtcCommands implements RtcCommands {
 	}
 
 	@Override
-	public int accept(String changeSetUuid, boolean acceptMissingChangeSets) throws CLIClientException {
-		return new AcceptCommandDelegate(config, output, connection, workspace, changeSetUuid,
+	public int accept(List<String> changeSetUuids, boolean acceptMissingChangeSets) throws CLIClientException {
+		return new AcceptCommandDelegate(config, output, connection, workspace, changeSetUuids,
 				acceptMissingChangeSets).run();
 	}
 
 	@Override
-	public int discard(String changeSetUuid) throws CLIClientException {
-		return new DiscardCommandDelegate(config, output, connection, workspace, changeSetUuid).run();
+	public int discard(List<String> changeSetUuids) throws CLIClientException {
+		return new DiscardCommandDelegate(config, output, connection, workspace, changeSetUuids).run();
 	}
 
 	@Override

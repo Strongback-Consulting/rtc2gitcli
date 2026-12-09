@@ -8,3 +8,12 @@
 *.properties text
 *.launch text
 *.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Shell scripts must keep LF to run in Git Bash on Windows
+*.sh text eol=lf
+mvnw text eol=lf
+tools/export-sysdefs text eol=lf
+tools/migrate-zos text eol=lf
+tools/push-history text eol=lf
+tools/register-git-repo text eol=lf

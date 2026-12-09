@@ -15,17 +15,17 @@ import com.ibm.team.rtc.cli.infrastructure.internal.parser.Options;
 import com.ibm.team.rtc.cli.infrastructure.internal.parser.exceptions.ConflictingOptionException;
 
 /**
- * <code>scm accept</code> of a single change set into the target workspace. Failures reported through a
+ * <code>scm accept</code> of change sets into the target workspace. Failures reported through a
  * {@link CLIClientException} with a status are returned as that status code, so the caller decides how to react.
  */
 @SuppressWarnings("restriction")
 public class AcceptCommandDelegate extends RtcCommandDelegate {
 
 	public AcceptCommandDelegate(IScmClientConfiguration config, IChangeLogOutput output, RtcConnection connection,
-			String targetWorkspace, String changeSetUuid, boolean acceptMissingChangesets) {
-		super(config, output, connection, "accept " + targetWorkspace + " " + changeSetUuid
+			String targetWorkspace, List<String> changeSetUuids, boolean acceptMissingChangesets) {
+		super(config, output, connection, "accept " + targetWorkspace + " " + String.join(" ", changeSetUuids)
 				+ (acceptMissingChangesets ? " --accept-missing-changesets" : ""),
-				arguments(targetWorkspace, changeSetUuid, acceptMissingChangesets));
+				arguments(targetWorkspace, changeSetUuids, acceptMissingChangesets));
 	}
 
 	@Override
@@ -52,7 +52,7 @@ public class AcceptCommandDelegate extends RtcCommandDelegate {
 		return new AcceptCmdOptions().getOptions();
 	}
 
-	private static List<String> arguments(String targetWorkspace, String changeSetUuid,
+	private static List<String> arguments(String targetWorkspace, List<String> changeSetUuids,
 			boolean acceptMissingChangesets) {
 		List<String> args = new ArrayList<String>();
 		args.add("-o");
@@ -64,7 +64,7 @@ public class AcceptCommandDelegate extends RtcCommandDelegate {
 		args.add("-t");
 		args.add(targetWorkspace);
 		args.add("--changes");
-		args.add(changeSetUuid);
+		args.addAll(changeSetUuids);
 		return args;
 	}
 }

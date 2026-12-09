@@ -95,6 +95,14 @@ public abstract class MigrateTo extends AbstractSubcommand implements ISubcomman
 		return false;
 	}
 
+	/**
+	 * @return 0 if a conflicting accept stops the migration; otherwise the most change sets that are accepted together
+	 *         to get past the conflict (see {@link RtcMigrator#setConflictGroupLimit(int)})
+	 */
+	protected int getConflictGroupLimit() {
+		return 0;
+	}
+
 	@Override
 	public void run() throws FileSystemException {
 		boolean isUpdateMigration = false;
@@ -259,6 +267,7 @@ public abstract class MigrateTo extends AbstractSubcommand implements ISubcomman
 
 			RtcMigrator rtcMigrator = new RtcMigrator(output, commands, migrator, sandboxDirectory,
 					destinationWsComponents.keySet(), isAcceptMissingChangeSets());
+			rtcMigrator.setConflictGroupLimit(getConflictGroupLimit());
 			rtcMigrator.useChangeSetDetails(details, initialFiles);
 			rtcMigrator.setReport(report);
 			createSnapshotTags(migrator, snapshotPlacer.reached(Collections.<String> emptySet()));

@@ -353,6 +353,32 @@ public class GitMigratorTest {
 	}
 
 	@Test
+	public void testCaseOnlyRenameKeepsTheFile() throws Exception {
+		migrator.init(basedir);
+		File upper = new File(basedir, "COPYBK1.CPY");
+		Files.writeLines(upper, Arrays.asList("copybook"), cs, false);
+		migrator.commitChanges(TestChangeSet.INSTANCE);
+
+		File lower = new File(basedir, "COPYBK1.cpy");
+		// in two steps: a case-only move is a no-op on a case-insensitive file system
+		File temp = new File(basedir, "rename.tmp");
+		java.nio.file.Files.move(upper.toPath(), temp.toPath());
+		java.nio.file.Files.move(temp.toPath(), lower.toPath());
+		assertTrue(Arrays.asList(basedir.list()).contains("COPYBK1.cpy"));
+		migrator.commitChanges(TestChangeSet.INSTANCE);
+		// an unrelated change set must not see the file as deleted
+		Files.writeLines(new File(basedir, "other.txt"), Arrays.asList("other"), cs, false);
+		migrator.commitChanges(TestChangeSet.INSTANCE);
+
+		assertTrue(lower.exists());
+		git = Git.open(basedir);
+		org.eclipse.jgit.lib.Repository repo = git.getRepository();
+		RevCommit head = repo.parseCommit(repo.resolve("HEAD"));
+		assertNotNull(org.eclipse.jgit.treewalk.TreeWalk.forPath(repo, "COPYBK1.cpy", head.getTree()));
+		assertNull(org.eclipse.jgit.treewalk.TreeWalk.forPath(repo, "COPYBK1.CPY", head.getTree()));
+	}
+
+	@Test
 	public void testGlobalIgnoredFilesAddedToRootGitIgnore() throws Exception {
 		props.setProperty("ignore.file.extensions", ".zip; .jar; .exe; .dLL");
 		migrator.initialize(props);
